@@ -24,6 +24,7 @@ BLOCK=boot;
 IS_SLOT_DEVICE=auto;
 RAMDISK_COMPRESSION=auto;
 PATCH_VBMETA_FLAG=auto;
+NO_BLOCK_DISPLAY=1;
 
 # import functions/variables and setup patching - see for reference (DO NOT REMOVE)
 . tools/ak3-core.sh;
@@ -32,15 +33,6 @@ PATCH_VBMETA_FLAG=auto;
 kver=$(cat /proc/version | awk -F '-' '{print $1}' | awk '{print $3}' | cut -f1-2 -d'.')
 [ "$kver" == "6.6" ] || \
   abort "! Unsupported kernel version: $kernel_version, abort."
-
-# boot install
-split_boot
-if [ -f "split_img/ramdisk.cpio" ]; then
-  unpack_ramdisk
-  write_boot
-else
-  flash_boot
-fi
 
 # functions from pzqqt
 extract_erofs() {
@@ -83,13 +75,13 @@ get_size() {
 }
 
 # Extract current system_dlkm partition image
-ui_print "- Extracting current system_dlkm partition image..."
+ui_print " " "- Extracting current system_dlkm partition image..."
 dd if=/dev/block/mapper/system_dlkm${SLOT} of=${AKHOME}/system_dlkm.img
 system_dlkm_block_size=$(get_size /dev/block/mapper/system_dlkm${SLOT})
 extract_system_dlkm_dir=${AKHOME}/_extract_system_dlkm
 extract_system_dlkm_modules_dir=${extract_system_dlkm_dir}/system_dlkm/lib/modules
 mkdir -p $extract_system_dlkm_dir
-extract_erofs ${AKHOME}/vendor_dlkm.img $extract_system_dlkm_dir && \
+extract_erofs ${AKHOME}/system_dlkm.img $extract_system_dlkm_dir && \
   ui_print "- Done" || abort "! Failed"
 sync
 
@@ -108,6 +100,15 @@ rm -rf ${extract_system_dlkm_dir}
 if [ "$(get_size ${AKHOME}/system_dlkm.img)" -lt "$system_dlkm_block_size" ]; then
   # Fill the erofs image file to the same size as the vendor_dlkm partition
   truncate -c -s $system_dlkm_block_size ${AKHOME}/system_dlkm.img
+fi
+
+# boot install
+split_boot
+if [ -f "split_img/ramdisk.cpio" ]; then
+  unpack_ramdisk
+  write_boot
+else
+  flash_boot
 fi
 
 # flash the new system_dlkm image
