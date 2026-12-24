@@ -31,7 +31,7 @@ PATCH_VBMETA_FLAG=auto;
 # check if this device uses kernel 6.6
 kver=$(cat /proc/version | awk -F '-' '{print $1}' | awk '{print $3}' | cut -f1-2 -d'.')
 [ "$kver" == "6.6" ] || \
-  abort "- Unsupported kernel version: $kernel_version, abort."
+  abort "! Unsupported kernel version: $kernel_version, abort."
 
 # boot install
 split_boot
