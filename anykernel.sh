@@ -96,7 +96,7 @@ sync
 # Update the modules
 ui_print "- Updating system_dlkm modules..."
 cp ${AKHOME}/_system_dlkm_modules/* ${extract_system_dlkm_modules_dir}/ && \
-  ui_print "-Done" || abort "! Failed"
+  ui_print "- Done" || abort "! Failed"
 
 # Build the new image
 ui_print "- Building new system_dlkm image..."
