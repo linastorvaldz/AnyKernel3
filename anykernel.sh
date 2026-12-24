@@ -33,13 +33,14 @@ kver=$(cat /proc/version | awk -F '-' '{print $1}' | awk '{print $3}' | cut -f1-
 [ "$kver" == "6.6" ] || \
   abort "- Unsupported kernel version: $kernel_version, abort."
 
-# flash boot
+# boot install
 split_boot
 if [ -f "split_img/ramdisk.cpio" ]; then
-    unpack_ramdisk
-    write_boot
+  unpack_ramdisk
+  write_boot
+else
+  flash_boot
 fi
-flash_boot
 
 # functions from pzqqt
 extract_erofs() {
