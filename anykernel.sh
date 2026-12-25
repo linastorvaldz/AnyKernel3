@@ -74,6 +74,43 @@ get_size() {
 	wc -c < $_path
 }
 
+_do_devicecheck() {
+  local device devicename match product testname vendordevice vendorproduct;
+  device=$(getprop ro.product.device 2>/dev/null);
+  product=$(getprop ro.build.product 2>/dev/null);
+  vendordevice=$(getprop ro.product.vendor.device 2>/dev/null);
+  vendorproduct=$(getprop ro.vendor.product.device 2>/dev/null);
+  for testname in $1; do
+    for devicename in $device $product $vendordevice $vendorproduct; do
+      if [ "$devicename" == "$testname" ]; then
+        match=1;
+        break 2;
+      fi;
+    done;
+  done;
+  if [ "$match" ]; then
+    return 0
+  else
+    return 1
+  fi;
+}
+
+random_strings() {
+	local len=$1
+
+	cat /dev/urandom | tr -dc 'a-zA-Z' | head -c $len
+}
+
+_is_writeable() {
+  local filepath="$1/$(random_strings 10)"
+  if touch $filepath 2>/dev/null; then
+    rm -f $filepath
+    return 0
+  else
+    return 1
+  fi
+}
+
 # Extract current system_dlkm partition image
 ui_print " " "- Extracting current system_dlkm partition image..."
 dd if=/dev/block/mapper/system_dlkm${SLOT} of=${AKHOME}/system_dlkm.img
@@ -102,6 +139,13 @@ if [ "$(get_size ${AKHOME}/system_dlkm.img)" -lt "$system_dlkm_block_size" ]; th
   truncate -c -s $system_dlkm_block_size ${AKHOME}/system_dlkm.img
 fi
 
+# Flashing boot.img/kernel via kernel flasher application
+# doesn't work in gold/iron
+if $BOOTMODE; then
+  _do_devicecheck "iron gold"
+  [ $? = 0 ] && export DO_NOT_FLASH_BOOT=1
+fi
+
 # boot install
 split_boot
 if [ -f "split_img/ramdisk.cpio" ]; then
@@ -109,6 +153,32 @@ if [ -f "split_img/ramdisk.cpio" ]; then
   write_boot
 else
   flash_boot
+fi
+
+# request user to flash the boot image manually
+# through bootloader/fastboot
+if [ "$DO_NOT_FLASH_BOOT" ]; then
+  if _is_writeable "/sdcard"; then
+    FN_BOOT="$(echo "$(basename "$ZIPFILE")" | sed 's/.zip//')-boot.img"
+    if [ -f "$AKHOME/boot-new.img" ]; then
+      cp "$AKHOME/boot-new.img" "/sdcard/$FN_BOOT" || abort "! Failed to copy boot-new.img"
+    else
+      abort "! file boot-new.img not found in $AKHOME (AKHOME)"
+    fi
+  else
+    abort "! /sdcard is not writeable"
+  fi
+fi
+
+if [ "$DO_NOT_FLASH_BOOT" ]; then
+  ui_print " " "- Your device is detected as iron/gold."
+  sleep 0.8
+  ui_print "- Flashing boot.img/kernel does not work through kernel flasher application."
+  sleep 0.8
+  ui_print "- You have to manually flash the boot.img through fastboot/bootloader."
+  sleep 0.8
+  ui_print "- Boot image file: /sdcard/$FN_BOOT"
+  sleep 0.8
 fi
 
 # flash the new system_dlkm image

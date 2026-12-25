@@ -438,18 +438,21 @@ flash_boot() {
   elif [ "$(wc -c < boot-new.img)" -gt "$(wc -c < boot.img)" ]; then
     abort "New image larger than target partition. Aborting...";
   fi;
-  blockdev --setrw $BLOCK 2>/dev/null;
-  if [ -f "$BIN/flash_erase" -a -f "$BIN/nandwrite" ]; then
-    flash_erase $BLOCK 0 0;
-    nandwrite -p $BLOCK boot-new.img;
-  elif [ "$CUSTOMDD" ]; then
-    dd if=/dev/zero of=$BLOCK $CUSTOMDD 2>/dev/null;
-    dd if=boot-new.img of=$BLOCK $CUSTOMDD;
-  else
-    cat boot-new.img /dev/zero > $BLOCK 2>/dev/null || true;
-  fi;
-  if [ $? != 0 ]; then
-    abort "Flashing image failed. Aborting...";
+  
+  if [ ! "$DO_NOT_FLASH_BOOT" ]; then
+    blockdev --setrw $BLOCK 2>/dev/null;
+    if [ -f "$BIN/flash_erase" -a -f "$BIN/nandwrite" ]; then
+      flash_erase $BLOCK 0 0;
+      nandwrite -p $BLOCK boot-new.img;
+    elif [ "$CUSTOMDD" ]; then
+      dd if=/dev/zero of=$BLOCK $CUSTOMDD 2>/dev/null;
+      dd if=boot-new.img of=$BLOCK $CUSTOMDD;
+    else
+      cat boot-new.img /dev/zero > $BLOCK 2>/dev/null || true;
+    fi;
+    if [ $? != 0 ]; then
+      abort "Flashing image failed. Aborting...";
+    fi;
   fi;
 }
 
