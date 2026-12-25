@@ -101,15 +101,14 @@ random_strings() {
 	cat /dev/urandom | tr -dc 'a-zA-Z' | head -c $len
 }
 
-_is_writeable() {
-  local filepath="$1/$(random_strings 10)"
-  if touch $filepath 2>/dev/null; then
-    rm -f $filepath
-    return 0
-  else
-    return 1
-  fi
-}
+
+# Check if /sdcard is writeable
+testfile="/sdcard/$(random_strings 10)"
+if touch $testfile 2>/dev/null; then
+  rm -f $testfile
+else
+  abort "! /sdcard is not writeable"
+fi
 
 # Extract current system_dlkm partition image
 ui_print " " "- Extracting current system_dlkm partition image..."
@@ -122,6 +121,12 @@ extract_erofs ${AKHOME}/system_dlkm.img $extract_system_dlkm_dir && \
   ui_print "- Done" || abort "! Failed"
 sync
 
+# Backup system_dlkm partition image
+ui_print " - Backuping system_dlkm partition image..."
+mkdir -p /sdcard/larpezius-backup
+cp $AKHOME/system_dlkm.img /sdcard/larpezius-backup || abort "! Failed to copy system_dlkm.img"
+ui_print "- Backup file: /sdcard/larpezius-backup/system_dlkm.img"
+  
 # Update the modules
 ui_print "- Updating system_dlkm modules..."
 cp ${AKHOME}/_system_dlkm_modules/* ${extract_system_dlkm_modules_dir}/ && \
@@ -158,15 +163,11 @@ fi
 # request user to flash the boot image manually
 # through bootloader/fastboot
 if [ "$DO_NOT_FLASH_BOOT" ]; then
-  if _is_writeable "/sdcard"; then
-    FN_BOOT="$(echo "$(basename "$ZIPFILE")" | sed 's/.zip//')-boot.img"
-    if [ -f "$AKHOME/boot-new.img" ]; then
-      cp "$AKHOME/boot-new.img" "/sdcard/$FN_BOOT" || abort "! Failed to copy boot-new.img"
-    else
-      abort "! file boot-new.img not found in $AKHOME (AKHOME)"
-    fi
+  FN_BOOT="$(echo "$(basename "$ZIPFILE")" | sed 's/.zip//')-boot.img"
+  if [ -f "$AKHOME/boot-new.img" ]; then
+    cp "$AKHOME/boot-new.img" "/sdcard/$FN_BOOT" || abort "! Failed to copy boot-new.img"
   else
-    abort "! /sdcard is not writeable"
+    abort "! file boot-new.img not found in $AKHOME (AKHOME)"
   fi
 fi
 
