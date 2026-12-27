@@ -122,11 +122,11 @@ extract_erofs ${AKHOME}/system_dlkm.img $extract_system_dlkm_dir && \
 sync
 
 # Backup system_dlkm partition image
-ui_print " - Backuping system_dlkm partition image..."
+ui_print "- Backuping system_dlkm partition image..."
 mkdir -p /sdcard/larpezius-backup
 cp $AKHOME/system_dlkm.img /sdcard/larpezius-backup || abort "! Failed to copy system_dlkm.img"
 ui_print "- Backup file: /sdcard/larpezius-backup/system_dlkm.img"
-  
+
 # Update the modules
 ui_print "- Updating system_dlkm modules..."
 cp ${AKHOME}/_system_dlkm_modules/* ${extract_system_dlkm_modules_dir}/ && \
