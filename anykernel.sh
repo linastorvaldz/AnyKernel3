@@ -123,6 +123,7 @@ sync
 
 # Backup system_dlkm partition image
 ui_print "- Backuping system_dlkm partition image..."
+rm -rf /sdcard/larpezius-backup
 mkdir -p /sdcard/larpezius-backup
 cp $AKHOME/system_dlkm.img /sdcard/larpezius-backup || abort "! Failed to copy system_dlkm.img"
 ui_print "- Backup file: /sdcard/larpezius-backup/system_dlkm.img"
