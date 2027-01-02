@@ -122,11 +122,12 @@ extract_erofs ${AKHOME}/system_dlkm.img $extract_system_dlkm_dir && \
 sync
 
 # Backup system_dlkm partition image
+BACKUPDIR="/sdcard/larpezius-backup"
 ui_print "- Backuping system_dlkm partition image..."
-rm -rf /sdcard/larpezius-backup
-mkdir -p /sdcard/larpezius-backup
+rm -rf $BACKUPDIR
+mkdir -p $BACKUPDIR
 cp $AKHOME/system_dlkm.img /sdcard/larpezius-backup || abort "! Failed to copy system_dlkm.img"
-ui_print "- Backup file: /sdcard/larpezius-backup/system_dlkm.img"
+ui_print "- File -> $BACKUPDIR/system_dlkm.img"
 
 # Update the modules
 ui_print "- Updating system_dlkm modules..."
@@ -160,6 +161,11 @@ if [ -f "split_img/ramdisk.cpio" ]; then
 else
   flash_boot
 fi
+
+# backup boot partition image
+ui_print " " "- Backuping boot partition image..."
+cp $BOOTIMG $BACKUPDIR || abort "! Failed"
+ui_print "- File -> $BACKUPDIR/boot.img"
 
 # request user to flash the boot image manually
 # through bootloader/fastboot
